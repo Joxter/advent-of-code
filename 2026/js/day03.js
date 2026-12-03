@@ -1,11 +1,12 @@
-import { runDay, makeGrid } from "../../utils.js";
+import { runDay, makeGrid, forEachInGrid } from "../../utils.js";
 
 // https://adventofcode.com/2026/day/3
 
-runDay(2026, 3)
+runDay(2026, 3, 1)
   //
   .part(1, part1)
   .part(2, part2)
+  .part(2, part2faster, "part2faster") // x4 faster
   .end();
 
 function part1(inp) {
@@ -54,6 +55,39 @@ function part2(inp) {
               }
             }
           }
+        }
+      }
+    }
+  }
+
+  return cnt;
+}
+
+function part2faster(inp) {
+  let grid = makeGrid(inp);
+  let cnt = 0;
+
+  let trees = [];
+  forEachInGrid(grid, (it, i, j) => {
+    if (it === "#") {
+      trees.push([i, j]);
+    }
+  });
+
+  for (let i = 0; i < trees.length - 1; i++) {
+    let a = trees[i];
+    for (let j = i + 1; j < trees.length; j++) {
+      let b = trees[j];
+
+      if (b[0] >= a[0] && b[1] > a[1]) {
+        let di = b[0] - a[0];
+        let dj = b[1] - a[1];
+
+        if (
+          grid[b[0] + dj]?.[b[1] - di] === "#" &&
+          grid[a[0] + dj]?.[a[1] - di] === "#"
+        ) {
+          cnt++;
         }
       }
     }
