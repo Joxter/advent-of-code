@@ -9,32 +9,30 @@ runDay(2026, 4)
   .end();
 
 function part1(inp) {
-  return sum(
-    inp.split("\n").map((line) => {
-      out: for (let minSize = 1; minSize < line.length; minSize++) {
-        for (let j = 0; j < minSize; j++) {
-          let meet = null;
-          let jj = 0;
-
-          // check every j-sh symbol
-          while (line[jj * minSize + j]) {
-            if (line[jj * minSize + j] === "?") {
-            } else {
-              if (!meet) meet = line[jj * minSize + j];
-              if (line[jj * minSize + j] !== meet) continue out;
-            }
-            jj++;
-          }
-        }
-
-        return minSize;
-      }
-
-      return line.length;
-    }),
-  );
+  return sum(inp.split("\n").map(patternLen));
 }
 
 function part2(inp) {
-  return part1(inp.replaceAll("\n", ""));
+  return patternLen(inp.replaceAll("\n", ""));
+}
+
+function patternLen(line) {
+  out: for (let minSize = 1; minSize < line.length; minSize++) {
+    for (let i = 0; i < minSize; i++) {
+      let meet = null;
+
+      for (let j = 0; line[i + j * minSize]; j++) {
+        let ch = line[i + j * minSize];
+
+        if (ch !== "?") {
+          if (meet && ch !== meet) continue out;
+          meet = ch;
+        }
+      }
+    }
+
+    return minSize;
+  }
+
+  return line.length;
 }
