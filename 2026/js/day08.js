@@ -2,22 +2,16 @@ import { runDay } from "../../utils.js";
 
 // https://adventofcode.com/2026/day/8
 
-console.log(
-  part1(`Seed: abcde
-Password start: 60
-Password length: 8`),
-);
-
 runDay(2026, 8)
   //
   .part(1, part1)
-  // .part(2, part2)
-  .end();
+  .part(2, part2) // not a general solution :(
+  .end(1);
 
-function part1(inp) {
+function part1(inp, overflow) {
   let parts = inp.split(/\s+/);
   let seed = parts[1];
-  let start = +parts[4];
+  let start = overflow || +parts[4];
   let len = +parts[7];
 
   let str = seed;
@@ -36,5 +30,21 @@ function part1(inp) {
 }
 
 function part2(inp) {
-  return 123;
+  let parts = inp.split(/\s+/);
+  let seed = parts[1];
+  let start = +parts[4] + 100000000000000;
+
+  return part1(inp, maxLenFor(maxLenFor(start)));
+
+  function maxLenFor(len) {
+    let strLen = seed.length;
+    let n = 0;
+    while (true) {
+      n++;
+      strLen += n;
+      if (strLen > len) {
+        return n + strLen - len - seed.length;
+      }
+    }
+  }
 }
