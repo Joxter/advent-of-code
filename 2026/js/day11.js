@@ -3,7 +3,7 @@ import { runDay } from "../../utils.js";
 // https://adventofcode.com/2026/day/11
 
 console.log(
-  part2(`acc = acc + 48 if acc < 460
+  part2Range(`acc = acc + 48 if acc < 460
 acc = 1538 - acc
 acc = 2109 - acc if acc > 1055
 acc = acc + 513
@@ -98,10 +98,6 @@ function part1(inp, start = 2026) {
 }
 
 function part2(inp) {
-  // acc = 2109 - acc if acc > 1055
-  // acc = acc + 513
-  // acc = acc + -8 if acc > 1554
-
   let current = new Set();
   current.add(2026);
 
@@ -111,8 +107,6 @@ function part2(inp) {
     .reverse()
     .slice(0, limit)
     .forEach((line) => {
-      // acc = acc + 513
-
       let test = line.match(
         /acc = (acc|-?\d+) ([+-]) (acc|-?\d+)( if acc (.) (-?\d+))?/,
       );
@@ -125,16 +119,12 @@ function part2(inp) {
 
       function before(n) {
         if (a === "acc") {
-          // acc = acc + 123  =>  acc = act - b
-          // acc = acc - 123  =>  acc = b + act
           if (act === "+") {
             return n - +b;
           } else {
             return n + +b;
           }
         } else {
-          // acc = 1368 + acc =>  acc = act - a
-          // acc = 1368 - acc =>  acc = a - act
           if (act === "+") {
             return n - +a;
           } else {
@@ -166,43 +156,91 @@ function part2(inp) {
         }
       });
 
-      // console.log('new: ', [...newCurrent])
-
       current = newCurrent;
-      // console.log({ a, act, b }, cond, current.size);
-      console.log(
-        { a, act, b },
-        cond,
-        current.size,
-        // [...current].sort().join(" "),
-      );
     });
 
-  let short = inp.split("\n").slice(-limit).join("\n");
-  const invalid = [...current].filter((n) => {
-    // console.log(part1(short, n), n);
-    return part1(short, n) !== 2026;
-  });
-
-  // console.log(short);
-  // console.log(invalid, current.size);
-  // console.log({ invalid, short });
+  console.log(current.sort().join(" "));
 
   return current.size;
 }
 
-// console.log("------");
-// for (let i = -10000; i < 10000; i++) {
-//   let res = part1(
-//     `
-// acc = acc + 1 if acc > 2380
-// acc = 4765 - acc if acc < 2382
-// acc = acc + -1 if acc < 2384
-// acc = 4769 - acc if acc < 2385
-// acc = acc + -359`.trim(),
-//     i,
-//   );
-//   if (res === 2026) {
-//     console.log(i, res);
-//   }
-// }
+function part2Range(inp) {
+  let current = [[2026, 2026]];
+
+  let limit = 500;
+  inp
+    .split("\n")
+    .reverse()
+    .slice(0, limit)
+    .forEach((line) => {
+      let test = line.match(
+        /acc = (acc|-?\d+) ([+-]) (acc|-?\d+)( if acc (.) (-?\d+))?/,
+      );
+      let a = test[1];
+      let act = test[2];
+      let b = test[3];
+      let cond = test[5] ? [test[5], +test[6]] : null;
+
+      let newCurrent = [];
+
+      function before(n) {
+        if (a === "acc") {
+          if (act === "+") {
+            return n - +b;
+          } else {
+            return n + +b;
+          }
+        } else {
+          if (act === "+") {
+            return n - +a;
+          } else {
+            return +a - n;
+          }
+        }
+      }
+
+      current.forEach((range) => {
+        let [from, to] = range;
+
+        let beforeActRange = [before(from), before(to)];
+
+        if (cond) {
+          if (cond[0] === "<") {
+            if (beforeActRange[1] < cond[1]) {
+              newCurrent.push(beforeActRange);
+            }
+
+            if (from >= cond[1]) {
+              newCurrent.push(range);
+            }
+          } else {
+            if (beforeActRange[0] > cond[1]) {
+              newCurrent.push(beforeActRange);
+            }
+
+            if (from <= cond[1]) {
+              newCurrent.push(range);
+            }
+          }
+        } else {
+          newCurrent.push(beforeActRange);
+        }
+      });
+
+      current = newCurrent;
+      console.log(
+        { a, act, b },
+        cond,
+        // current,
+        // [...current].sort().join(" "),
+      );
+    });
+
+  console.log(
+    current.toSorted((a, b) => {
+      return a[0] - b[0];
+    }),
+  );
+
+  return current.size;
+}
