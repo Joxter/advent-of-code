@@ -16,11 +16,48 @@ acc = acc + -1 if acc < 2384
 acc = 4769 - acc if acc < 2385
 acc = acc + -359`),
 );
+// console.log(
+//   part2(
+//     `
+// acc = acc + 1 if acc > 2380
+// acc = 4765 - acc if acc < 2382
+// acc = acc + -1 if acc < 2384
+// acc = 4769 - acc if acc < 2385
+// acc = acc + -359`.trim(),
+//   ),
+// );
+
+// acc = acc + 1 if acc > 2380      => 2381 = acc + 1    => 2381 - 1 = 2380 (> 2380) ERR
+// acc = 4765 - acc if acc < 2382   => 2384 = 4765 - acc => 4765 - 2384 = 2381 (< 2382) OK
+// acc = acc + -1 if acc < 2384     => 2384 = acc - 1    => 2384 + 1 = 2385 ( < 2384) ERR => 2384
+// acc = 4769 - acc if acc < 2385   => 2385 = 4769 - acc => 4769-2385 = 2384 (< 2385) OK
+// acc = acc + -359`),              => 2026 = acc-359    => 2026+359 = 2385    OK
+
+//  2382 = 2381 + 1 if acc > 2380
+//  acc = 4765 - acc if acc < 2382
+//  2381 = 2382 + -1 if acc < 2384
+//  2388 = 4769 - 2381 if acc < 2385
+//  acc = 2388 - 359`),
+
+// -- acc = 2380 + 1 if acc > 2380
+// 2385 = 4765 - 2380 if acc < 2382
+// -- acc = acc + -1 if acc < 2384
+// -- acc = 4769 - acc if acc < 2385
+// 2026 = 2385 + -359
+//
+
+// acc = acc + 1 if acc > 2380
+// acc = 4765 - acc if acc < 2382
+// acc = acc + -1 if acc < 2384
+// acc = 4769 - acc if acc < 2385    2384, 2385
+// 2026 = acc + -359                 2385
+
+// = 2380, 2383, 2384
 
 runDay(2026, 11)
   //
   // .part(1, part1)
-  // .part(2, part2)
+  // .part(2, part2) // 132588039859987 low
   .end();
 
 function part1(inp, start = 2026) {
@@ -68,7 +105,7 @@ function part2(inp) {
   let current = new Set();
   current.add(2026);
 
-  let limit = 5;
+  let limit = 500;
   inp
     .split("\n")
     .reverse()
@@ -107,25 +144,24 @@ function part2(inp) {
       }
 
       current.forEach((n) => {
+        let beforeAct = before(n);
         if (cond) {
-          newCurrent.add(n);
-
-          let beforeAct = before(n);
-
           if (cond[0] === "<") {
-            // console.log({ beforeAct });
             if (beforeAct < cond[1]) {
               newCurrent.add(beforeAct);
             }
+            if (n >= cond[1]) {
+              newCurrent.add(n);
+            }
           } else {
-            // console.log({ beforeAct });
             if (beforeAct > cond[1]) {
               newCurrent.add(beforeAct);
             }
+            if (n <= cond[1]) {
+              newCurrent.add(n);
+            }
           }
-          // add alter
         } else {
-          let beforeAct = before(n);
           newCurrent.add(beforeAct);
         }
       });
@@ -134,7 +170,12 @@ function part2(inp) {
 
       current = newCurrent;
       // console.log({ a, act, b }, cond, current.size);
-      console.log({ a, act, b }, cond, current.size, [...current].join(" "));
+      console.log(
+        { a, act, b },
+        cond,
+        current.size,
+        // [...current].sort().join(" "),
+      );
     });
 
   let short = inp.split("\n").slice(-limit).join("\n");
@@ -143,9 +184,25 @@ function part2(inp) {
     return part1(short, n) !== 2026;
   });
 
-  console.log(short);
-  console.log(invalid, current.size);
+  // console.log(short);
+  // console.log(invalid, current.size);
   // console.log({ invalid, short });
 
   return current.size;
 }
+
+// console.log("------");
+// for (let i = -10000; i < 10000; i++) {
+//   let res = part1(
+//     `
+// acc = acc + 1 if acc > 2380
+// acc = 4765 - acc if acc < 2382
+// acc = acc + -1 if acc < 2384
+// acc = 4769 - acc if acc < 2385
+// acc = acc + -359`.trim(),
+//     i,
+//   );
+//   if (res === 2026) {
+//     console.log(i, res);
+//   }
+// }
