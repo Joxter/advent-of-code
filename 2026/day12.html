@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>2026/12</title>
+<style>
+  body { background: #111; color: #ccc; font: 14px sans-serif; margin: 8px; text-align: center; }
+  #wrap { position: relative; display: inline-block; margin-top: 8px; }
+  .frame { position: absolute; width: 57px; height: 57px; box-sizing: border-box; border: 1px solid #f00; pointer-events: none; }
+  canvas { display: block; width: 1083px; image-rendering: pixelated; cursor: crosshair; }
+</style>
+<div><label>Room <select id="room"></select></label>
+<span id="info" style="margin-left: 24px">click a floor cell</span></div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<script type="module">
+  // run `npm run pg` in the repo root, then open /2026/day12.html
+  const inp = await (await fetch("/inputs/2026/day12.txt")).text();
+  const rooms = {};
+  for (const block of inp.trim().split("\n\n\n")) {
+    const [name, names, walls] = block.split("\n\n");
+    rooms[name[6]] = { names: names.split("\n"), walls: walls.split("\n") };
+  }
+
+  const N = 19, W = N * N;
+  const sel = document.getElementById("room");
+  const info = document.getElementById("info");
+  const cv = document.getElementById("cv");
+  cv.width = cv.height = W;
+  const ctx = cv.getContext("2d");
+  // frames around the rooms in the middle of each side (they hold the doorways of the unpacked room)
+  const mid = (N - 1) / 2;
+  for (const [R, C] of [[0, mid], [mid, 0], [mid, N - 1], [N - 1, mid]])
+    cv.insertAdjacentHTML("afterend", `<div class="frame" style="top: ${R * 57}px; left: ${C * 57}px"></div>`);
+  sel.innerHTML = Object.keys(rooms).map((k) => `<option>${k}</option>`).join("");
+
+  let maze; // maze[r][c] === "#" or "."
+
+  function unpack(name) {
+    const { names } = rooms[name];
+    maze = Array.from({ length: W }, (_, r) =>
+      Array.from({ length: W }, (_, c) => rooms[names[(r / N) | 0][(c / N) | 0]].walls[r % N][c % N]),
+    );
+  }
+
+  function draw(dist) {
+    const img = ctx.createImageData(W, W);
+    let max = 1;
+    if (dist) for (const d of dist) if (d > max) max = d;
+    for (let i = 0; i < W * W; i++) {
+      const r = (i / W) | 0, c = i % W;
+      // room borders slightly lighter so the 19x19 rooms are visible
+      const border = r % N === 0 || c % N === 0;
+      let rgb = maze[r][c] === "#" ? (border ? [70, 70, 70] : [40, 40, 40]) : [200, 200, 200];
+      if (dist && dist[i] >= 0) rgb = hsl(240 * (dist[i] / max)); // red = near, blue = far
+      img.data.set([...rgb, 255], i * 4);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function hsl(h) {
+    const f = (n) => { const k = (n + h / 30) % 12; return 255 * (0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+    return [f(0), f(8), f(4)];
+  }
+
+  function bfs(r0, c0) {
+    const dist = new Int32Array(W * W).fill(-1);
+    const q = [r0 * W + c0];
+    dist[q[0]] = 0;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], r = (i / W) | 0, c = i % W;
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nr = r + dr, nc = c + dc, j = nr * W + nc;
+        if (nr < 0 || nc < 0 || nr >= W || nc >= W || maze[nr][nc] === "#" || dist[j] >= 0) continue;
+        dist[j] = dist[i] + 1;
+        q.push(j);
+      }
+    }
+    return { dist, count: q.length, far: dist[q.at(-1)] };
+  }
+
+  cv.addEventListener("click", (e) => {
+    const b = cv.getBoundingClientRect();
+    const r = Math.floor(((e.clientY - b.top) / b.height) * W), c = Math.floor(((e.clientX - b.left) / b.width) * W);
+    if (maze[r][c] === "#") return;
+    const { dist, count, far } = bfs(r, c);
+    let right = Infinity;
+    for (let rr = 0; rr < W; rr++) if (dist[rr * W + W - 1] >= 0) right = Math.min(right, dist[rr * W + W - 1]);
+    info.textContent = `(${r}, ${c}) room "${rooms[sel.value].names[(r / N) | 0][(c / N) | 0]}": reachable ${count} cells, farthest ${far} steps, right edge ${right === Infinity ? "unreachable" : right + " steps"}`;
+    draw(dist);
+  });
+
+  sel.addEventListener("change", () => { unpack(sel.value); draw(); info.textContent = "click a floor cell"; });
+  unpack(sel.value);
+  draw();
+</script>
