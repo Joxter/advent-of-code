@@ -65,13 +65,13 @@ import { runDay, makeGrid, printGrid } from "../../utils.js";
 
 runDay(2026, 12)
   //
-  .part(1, part1) // 22470878184962, 659014727930558 low
+  .part(1, part1, "885409303295872") // 22470878184962, 659014727930558 low
+  //                                 29189280775790
+  // //              29189280775790
   .end();
 
 function part1(inp) {
   let grids = {};
-
-  console.log("----");
 
   inp
     .split("\n\n\n")
@@ -88,60 +88,18 @@ function part1(inp) {
     });
 
   Object.keys(grids).forEach((name) => {
-    grids[name].level1 = findAllPath(buildRecur(name));
     grids[name].level1rec = buildRecur2(name, "level0");
-
-    console.log(name, "level1rec");
   });
 
-  Object.keys(grids).forEach((name) => {
-    grids[name].level2rec = buildRecur2(name, "level1rec");
-  });
+  for (let i = 2; i < 10; i++) {
+    Object.keys(grids).forEach((name) => {
+      grids[name][`level${i}rec`] = buildRecur2(name, `level${i - 1}rec`);
+    });
+  }
 
-  //   Object.keys(grids).forEach((name) => {
-  //     grids[name].level3rec = buildRecur2(name, "level2rec");
-  //   });
-  //
-  //   Object.keys(grids).forEach((name) => {
-  //     grids[name].level4rec = buildRecur2(name, "level3rec");
-  //   });
-  //
-  //   Object.keys(grids).forEach((name) => {
-  //     grids[name].level5rec = buildRecur2(name, "level4rec");
-  //   });
-  //
-  //   Object.keys(grids).forEach((name) => {
-  //     grids[name].level6rec = buildRecur2(name, "level5rec");
-  //   });
-  //
-  //   Object.keys(grids).forEach((name) => {
-  //     grids[name].level7rec = buildRecur2(name, "level6rec");
-  //   });
-  //
-  //   Object.keys(grids).forEach((name) => {
-  //     grids[name].level8rec = buildRecur2(name, "level7rec");
-  //   });
-  //
-  //   Object.keys(grids).forEach((name) => {
-  //     grids[name].level9rec = buildRecur2(name, "level8rec");
-  //   });
+  // console.log(grids["T"].level9rec);
 
-  Object.keys(grids).forEach((name) => {
-    console.log(name);
-    console.log("level 0", JSON.stringify(grids[name].level0));
-    console.log("level 1", JSON.stringify(grids[name].level1));
-    console.log("level 1", JSON.stringify(grids[name].level1rec));
-    // console.log("level 2", JSON.stringify(grids[name].level2rec));
-    // console.log("level 3", JSON.stringify(grids[name].level3rec));
-    // console.log("level 4", JSON.stringify(grids[name].level4rec));
-    // console.log("level 5", JSON.stringify(grids[name].level5rec));
-    // console.log("level 6", JSON.stringify(grids[name].level6rec));
-    // console.log("level 7", JSON.stringify(grids[name].level7rec));
-    // console.log("level 8", JSON.stringify(grids[name].level8rec));
-    // console.log("level 9", JSON.stringify(grids[name].level9rec));
-    // console.log(grids[name].level1);
-    // console.log(grids[name].level1rec);
-  });
+  return grids["T"].level9rec.lr;
 
   function buildRecur(name) {
     let size = grids[name].grid.length;
@@ -209,7 +167,8 @@ function part1(inp) {
         let smallGrid = grids[name].pattern[i * (size + 1) + j];
 
         if (visited[[i, j].join(",")]) continue;
-        if ([i, j].join(",") === endCoods.join(",")) return step;
+        if ([i, j].join(",") === endCoods.join(","))
+          return step + grids[smallGrid][level][direction.at(-1) + end];
 
         visited[[i, j].join(",")] = true;
 

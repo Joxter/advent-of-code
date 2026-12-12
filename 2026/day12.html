@@ -5,10 +5,10 @@
   body { background: #111; color: #ccc; font: 14px sans-serif; margin: 8px; text-align: center; }
   #wrap { position: relative; display: inline-block; margin-top: 8px; }
   .frame { position: absolute; width: 57px; height: 57px; box-sizing: border-box; border: 1px solid #f00; pointer-events: none; }
-  canvas { display: block; width: 1083px; image-rendering: pixelated; cursor: crosshair; }
+  canvas { display: block; width: 1083px; image-rendering: pixelated; }
 </style>
 <div><label>Room <select id="room"></select></label>
-<span id="info" style="margin-left: 24px">click a floor cell</span></div>
+<span id="info" style="margin-left: 24px"></span></div>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <script type="module">
   // run `npm run pg` in the repo root, then open /2026/day12.html
@@ -31,6 +31,10 @@
     cv.insertAdjacentHTML("afterend", `<div class="frame" style="top: ${R * 57}px; left: ${C * 57}px"></div>`);
   sel.innerHTML = Object.keys(rooms).map((k) => `<option>${k}</option>`).join("");
 
+  const EXITS = { left: [(W - 1) / 2, 0], up: [0, (W - 1) / 2], right: [(W - 1) / 2, W - 1], down: [W - 1, (W - 1) / 2] };
+  const PAIRS = [["left", "right"], ["up", "down"], ["left", "up"], ["left", "down"], ["right", "up"], ["right", "down"]];
+  const COLORS = [[255, 220, 0], [0, 220, 255], [80, 255, 80], [255, 80, 255], [255, 150, 0], [120, 140, 255]];
+
   let maze; // maze[r][c] === "#" or "."
 
   function unpack(name) {
@@ -40,27 +44,7 @@
     );
   }
 
-  function draw(dist) {
-    const img = ctx.createImageData(W, W);
-    let max = 1;
-    if (dist) for (const d of dist) if (d > max) max = d;
-    for (let i = 0; i < W * W; i++) {
-      const r = (i / W) | 0, c = i % W;
-      // room borders slightly lighter so the 19x19 rooms are visible
-      const border = r % N === 0 || c % N === 0;
-      let rgb = maze[r][c] === "#" ? (border ? [70, 70, 70] : [40, 40, 40]) : [200, 200, 200];
-      if (dist && dist[i] >= 0) rgb = hsl(240 * (dist[i] / max)); // red = near, blue = far
-      img.data.set([...rgb, 255], i * 4);
-    }
-    ctx.putImageData(img, 0, 0);
-  }
-
-  function hsl(h) {
-    const f = (n) => { const k = (n + h / 30) % 12; return 255 * (0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
-    return [f(0), f(8), f(4)];
-  }
-
-  function bfs(r0, c0) {
+  function bfs([r0, c0]) {
     const dist = new Int32Array(W * W).fill(-1);
     const q = [r0 * W + c0];
     dist[q[0]] = 0;
@@ -73,21 +57,34 @@
         q.push(j);
       }
     }
-    return { dist, count: q.length, far: dist[q.at(-1)] };
+    return dist;
   }
 
-  cv.addEventListener("click", (e) => {
-    const b = cv.getBoundingClientRect();
-    const r = Math.floor(((e.clientY - b.top) / b.height) * W), c = Math.floor(((e.clientX - b.left) / b.width) * W);
-    if (maze[r][c] === "#") return;
-    const { dist, count, far } = bfs(r, c);
-    let right = Infinity;
-    for (let rr = 0; rr < W; rr++) if (dist[rr * W + W - 1] >= 0) right = Math.min(right, dist[rr * W + W - 1]);
-    info.textContent = `(${r}, ${c}) room "${rooms[sel.value].names[(r / N) | 0][(c / N) | 0]}": reachable ${count} cells, farthest ${far} steps, right edge ${right === Infinity ? "unreachable" : right + " steps"}`;
-    draw(dist);
-  });
+  function show() {
+    unpack(sel.value);
+    const dist = Object.fromEntries(Object.entries(EXITS).map(([k, p]) => [k, bfs(p)]));
+    // a cell lies on some shortest a-b path iff dist_a + dist_b === dist_a(b)
+    const owner = new Int8Array(W * W).fill(-1); // pair index, or 9 if on several pairs' paths
+    const legend = PAIRS.map(([a, b], p) => {
+      const da = dist[a], db = dist[b], D = da[EXITS[b][0] * W + EXITS[b][1]];
+      if (D >= 0) for (let i = 0; i < W * W; i++) if (da[i] >= 0 && db[i] >= 0 && da[i] + db[i] === D) owner[i] = owner[i] < 0 ? p : 9;
+      return D >= 0 ? `<span style="color: rgb(${COLORS[p]})">${a}-${b} ${D}</span>` : "";
+    }).filter(Boolean);
+    info.innerHTML = legend.join(", ") + ", <b>white</b> shared";
 
-  sel.addEventListener("change", () => { unpack(sel.value); draw(); info.textContent = "click a floor cell"; });
-  unpack(sel.value);
-  draw();
+    const img = ctx.createImageData(W, W);
+    for (let i = 0; i < W * W; i++) {
+      const r = (i / W) | 0, c = i % W;
+      // room borders slightly lighter so the 19x19 rooms are visible
+      const border = r % N === 0 || c % N === 0;
+      let rgb = maze[r][c] === "#" ? (border ? [70, 70, 70] : [40, 40, 40]) : [110, 110, 110];
+      if (owner[i] === 9) rgb = [255, 255, 255];
+      else if (owner[i] >= 0) rgb = COLORS[owner[i]];
+      img.data.set([...rgb, 255], i * 4);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  sel.addEventListener("change", show);
+  show();
 </script>
