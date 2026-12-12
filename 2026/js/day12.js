@@ -5,6 +5,7 @@ import { runDay, makeGrid, printGrid } from "../../utils.js";
 runDay(2026, 12)
   //
   .part(1, part1)
+  .part(1, part1topaz, "best from reddit")
   .end();
 
 function part1(inp) {
@@ -157,4 +158,82 @@ function part1(inp) {
       return 0;
     }
   }
+}
+
+// JS port of a Python solution (https://www.reddit.com/r/adventofcode/s/hgW82a9LEw) https://www.reddit.com/user/4HbQ/
+function part1topaz(inp) {
+  // position = col + row * 1000, a direction is just an offset
+  const [L, R, U, D] = [-1, 1, -1000, 1000];
+  const DIRS = [L, R, U, D];
+
+  const parse = (lines) => {
+    const res = new Map();
+    lines.forEach((l, r) =>
+      [...l].forEach((x, c) => x !== "#" && res.set(c + r * D, x)),
+    );
+    return res;
+  };
+
+  const recs = {},
+    muns = {};
+  let N;
+  for (const chunk of inp.split('Room "').slice(1)) {
+    const [name, ...lines] = chunk.trim().split(/\s+/);
+    N = lines[0].length;
+    recs[name[0]] = parse(lines.slice(0, N));
+    muns[name[0]] = parse(lines.slice(N));
+  }
+
+  // door cell on each side, e.g. doors[L] is the middle of the left column
+  const doors = Object.fromEntries(
+    DIRS.map((d) => [d, (N >> 1) * (R + D + d)]),
+  );
+
+  // steps[room][in][out]: cost to enter through side `in` and step out through side `out`
+  // a single floor cell costs 1 to cross in any direction
+  let steps = {
+    ".": Object.fromEntries(
+      DIRS.map((d) => [
+        d,
+        Object.fromEntries(DIRS.filter((e) => e !== d).map((e) => [e, 1])),
+      ]),
+    ),
+  };
+
+  function flatten(room, dir) {
+    const dist = new Map();
+    const todo = [[doors[dir], dir, 0]];
+
+    // array iterator sees items pushed during the loop, like python's list
+    for (const [pos, dir, cost] of todo) {
+      const key = pos + "," + dir;
+      if (dist.has(key)) continue;
+      dist.set(key, cost);
+
+      if (room.has(pos)) {
+        for (const [e, c] of Object.entries(steps[room.get(pos)][dir])) {
+          todo.push([pos + +e, -e, cost + c]);
+        }
+      }
+    }
+
+    const res = {};
+    for (const e of DIRS) {
+      const key = doors[e] + e + "," + -e;
+      if (dist.has(key)) res[e] = dist.get(key);
+    }
+    return res;
+  }
+
+  for (const rooms of [muns, ...Array(9).fill(recs)]) {
+    const next = {};
+    for (const name in rooms) {
+      next[name] = Object.fromEntries(
+        DIRS.map((dir) => [dir, flatten(rooms[name], dir)]),
+      );
+    }
+    steps = next;
+  }
+
+  return steps["T"][L][R] - 1;
 }
