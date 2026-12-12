@@ -2,72 +2,9 @@ import { runDay, makeGrid, printGrid } from "../../utils.js";
 
 // https://adventofcode.com/2026/day/12
 
-// console.log(
-//   part1(`Room "T":
-//
-// 92tt9
-// 2929t
-// TTt2T
-// ttt29
-// 99t9t
-//
-// ##.##
-// ##..#
-// ..#..
-// #...#
-// ##.##
-//
-//
-// Room "t":
-//
-// t9tt9
-// 9t2tt
-// t9t9t
-// tt22t
-// 9tt29
-//
-// ##.##
-// ##..#
-// ..#..
-// #..##
-// ##.##
-//
-//
-// Room "9":
-//
-// 92229
-// ttt9t
-// t2ttt
-// t9t29
-// 9tt9t
-//
-// ##.##
-// ###.#
-// ..#..
-// #.###
-// ##.##
-//
-//
-// Room "2":
-//
-// 92299
-// 222t2
-// 222t2
-// 9t222
-// 29229
-//
-// ##.##
-// #..##
-// ..#..
-// ##..#
-// ##.##`),
-// );
-
 runDay(2026, 12)
   //
-  .part(1, part1, "885409303295872") // 22470878184962, 659014727930558 low
-  //                                 29189280775790
-  // //              29189280775790
+  .part(1, part1)
   .end();
 
 function part1(inp) {
@@ -91,38 +28,15 @@ function part1(inp) {
     grids[name].level1rec = buildRecur2(name, "level0");
   });
 
-  for (let i = 2; i < 10; i++) {
+  for (let i = 1; i < 10; i++) {
     Object.keys(grids).forEach((name) => {
-      grids[name][`level${i}rec`] = buildRecur2(name, `level${i - 1}rec`);
+      grids[name][`level${i}`] = buildRecur2(name, `level${i - 1}`);
     });
   }
 
-  // console.log(grids["T"].level9rec);
+  return grids["T"].level9.lr;
 
-  return grids["T"].level9rec.lr;
-
-  function buildRecur(name) {
-    let size = grids[name].grid.length;
-
-    let bigGrid = Array(size * size)
-      .fill(0)
-      .map(() => Array(size * size).fill(0));
-
-    grids[name].pattern.split("\n").forEach((row, rowI) => {
-      row.split("").forEach((smallName, rowJ) => {
-        for (let i = 0; i < size; i++) {
-          for (let j = 0; j < size; j++) {
-            bigGrid[size * rowI + i][size * rowJ + j] =
-              grids[smallName].grid[i][j];
-          }
-        }
-      });
-    });
-
-    return bigGrid;
-  }
-
-  function buildRecur2(name, level = "level0") {
+  function buildRecur2(name, level) {
     let size = grids[name].grid.length;
     let half = size >> 1;
 
@@ -243,6 +157,4 @@ function part1(inp) {
       return 0;
     }
   }
-
-  return 123;
 }
