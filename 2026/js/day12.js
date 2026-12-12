@@ -1,4 +1,4 @@
-import { runDay, makeGrid } from "../../utils.js";
+import { runDay, makeGrid, printGrid } from "../../utils.js";
 
 // https://adventofcode.com/2026/day/12
 
@@ -70,14 +70,14 @@ runDay(2026, 12)
 
 function part1(inp) {
   let grids = {
-    name: {
-      map: {
-        //
-      },
-      pattern: {
-        //
-      },
-    },
+    // name: {
+    //   map: {
+    //     //
+    //   },
+    //   pattern: {
+    //     //
+    //   },
+    // },
   };
 
   console.log("----");
@@ -92,13 +92,52 @@ function part1(inp) {
       // console.log("");
       let produce = [...new Set(pattern.split(""))];
       // all rooms (36) produce each other room (exept q,w,j,T,C,2)  = 36 - (produce.length - 1),
-      console.log(
-        name,
-        // Object.keys(findAllPath(grid)).length / 2,
-        Object.values(findAllPath(grid)),
-      );
+      // console.log(
+      //   name,
+      //   // Object.keys(findAllPath(grid)).length / 2,
+      //   Object.values(findAllPath(grid)),
+      // );
       // console.log({ name, pattern, grid });
+      grids[name] = {
+        pattern,
+        grid,
+        level0: findAllPath(grid),
+      };
     });
+
+  Object.keys(grids).forEach((name) => {
+    grids[name].level1 = findAllPath(buildRecur(name));
+  });
+
+  Object.keys(grids).forEach((name) => {
+    console.log(name, grids[name].level0, grids[name].level1);
+  });
+
+  let bigGridT = buildRecur("9");
+
+  // console.log(printGrid(bigGridT));
+  // console.log(findAllPath(bigGridT));
+
+  function buildRecur(name) {
+    let size = grids[name].grid.length;
+
+    let bigGrid = Array(size * size)
+      .fill(0)
+      .map(() => Array(size * size).fill(0));
+
+    grids[name].pattern.split("\n").forEach((row, rowI) => {
+      row.split("").forEach((smallName, rowJ) => {
+        for (let i = 0; i < size; i++) {
+          for (let j = 0; j < size; j++) {
+            bigGrid[size * rowI + i][size * rowJ + j] =
+              grids[smallName].grid[i][j];
+          }
+        }
+      });
+    });
+
+    return bigGrid;
+  }
 
   function findAllPath(grid) {
     let half = grid.length >> 1;
@@ -154,9 +193,5 @@ function part1(inp) {
     }
   }
 
-  return 123;
-}
-
-function part2(inp) {
   return 123;
 }
